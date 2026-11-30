@@ -1347,3 +1347,41 @@ the logits, most of whose difference is love of variety and the outside-good err
 PCM interval at a_lo 0.03, so the PCM does not contradict them without a floor on a; the defensible headline is the
 lower bound. Open: the no-second-choice refits of the PCM and the matched BLP (branch feat/drop-second-choice-block),
 a consideration-set PCM for the survey moment, and a refit of the matched BLP with the a >= 0.03 truncation.
+
+## 38. GMY 39 years without second choices: the PCM predicts the held-out survey twice as well as the matched logit, and still loses on fit (2026-11-28)
+
+Runs on branch feat/drop-second-choice-block (PR #11, commit 851a533), 39 years, 2,000 households, joint CUE on the
+same 215 moments (the 41 second-choice rows removed with `--drop-second-choice`). PCM a_lo 0.03, run
+gmy_pcm_c5dc1d28ba, warm-started from the full-moment CUE estimate; matched BLP warm-started from its stored refit.
+Analysis scripts are untracked under `.kiro_local/pcm_case/` in the pcm_inversion-alo-moments worktree.
+
+**Finding 1: fit without second choices.** The PCM ended CONVERGED_NOISE at q 1,645.6 (start 1,655.7); the matched BLP
+ended at 1,332.9 (start 1,356.6). Dropping the block narrowed the gap from 406 to 313, not to zero. By block (PCM /
+BLP): micro 1,476.6 / 1,211.7, supply levels 75.0 / 50.0, supply first differences 64.6 / 26.0, aggregate 25.0 / 37.3,
+demand first differences 4.4 / 7.9. Within the micro rows the PCM loses on CEX premium-make shares by income (+523)
+and MRI price by income (+218) and wins on MRI premium-make shares (-420), price by age (-83) and MRI purchase
+probability by income (-13). CEX and MRI disagree on the top-quintile premium share (4.7% vs 10.0%) and the CEX level
+implies a premium share of sales of 3.0% against 5.7% in registrations; each model can fit only one of them.
+
+**Finding 2: held-out second choices.** Each refit was scored on the 41 held-out rows at GMY's weight of 30. PCM
+200.6 (RMSE 0.074); matched logit 390.3 (RMSE 0.103). In sample the two are 198.0 and 90.6. The PCM's second-choice
+fit does not depend on whether the survey is in the objective; the logit's substitution comes from the survey, not
+from its structure. The other 215 moments cost the logit only 24 to absorb the survey, so the survey identifies the
+electric, sport and luxury spreads (flat directions without it) rather than adding noise. Moving the PCM along the
+logit's no-survey changes (electric x0.35, sport x1.9, luxury x0.27) raises its q by 9.5; restoring the logit's
+electric spread costs it 1.3 and leaves its held-out score at 288. The advantage is entirely in electric, sport and
+luxury: on the other eight characteristics the logit is better out of sample (102.8 vs 146.9).
+
+**Finding 3: candidates that do not hold.** Badge twins name each other as second choice 13.3% of the time; paper BLP
+4.7%, matched logit 15.1%, PCM 19.9%, so the data reject GMY's weak tastes, not the logit error, and the clone-welfare
+result stays a difference between models rather than evidence for the PCM. Revealed cannibalisation by 941 entrants
+favours the PCM (0.58 vs 0.26) but next year's entrants explain the same variation. A start at the logit's price law
+scores q 4,397 in the PCM: the two models' good regions differ, because in the PCM the spread of a does the sorting
+the logit error does.
+
+**Consequence.** The defensible claim is out-of-sample: without the survey, the PCM's structure predicts stated
+substitution better than the logit's; with it, the logit can absorb the survey and the PCM cannot, because it gives
+zero probability to 83-89% of pairs. This is not evidence that the logit overfits (no extra parameters, small cost
+elsewhere). Open: leave-one-survey-year-out cross-validation of the matched logit, a second-start PCM refit without
+second choices, refits on GMY's own moment set, and the MRI price-by-income loss (hypothesis: sigma_p 3.24 dilutes
+income sorting).
