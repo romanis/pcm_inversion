@@ -1385,3 +1385,38 @@ zero probability to 83-89% of pairs. This is not evidence that the logit overfit
 elsewhere). Open: leave-one-survey-year-out cross-validation of the matched logit, a second-start PCM refit without
 second choices, refits on GMY's own moment set, and the MRI price-by-income loss (hypothesis: sigma_p 3.24 dilutes
 income sorting).
+
+## 39. GMY 39 years: the PCM's zero-probability second choices are structural, not simulation error (2026-12-01)
+
+Test at the PCM a_lo 0.03 estimate (run gmy_pcm_e3fa1e8251, CUE theta held fixed, delta re-inverted), second-choice
+years only (1991, 1999, 2005, 2015), 2,000 households. The number of taste draws per household went from 64 (the
+estimation setting, 128k draws in total) to 256 and 1,024. Theta was not refit. Scripts and output are untracked under
+`.kiro_local/drawcount/` in the pcm_inversion-alo-moments worktree.
+
+**Question.** For a fixed draw, PCM second choices are frontier neighbours of the first choice, so a first/second pair
+gets positive probability only if some simulated household has both cars adjacent on its frontier. With no such
+draw, the pair's probability and its derivative are exactly zero. If those zeros came from too few draws, more draws
+would put weight on reported second choices and the second-choice fit would improve.
+
+| Draws per household | 64 | 256 | 1,024 |
+|---|---|---|---|
+| Second-choice q (41 rows, weight 30) | 199.9 | 197.6 | 200.2 |
+| Zero-probability pairs | 85-90% | 82-87% | 80-85% |
+| Reported second choices on zero pairs | 54-61% | 52-60% | 50-57% |
+| Reported second choices on pairs below 1e-4 | 55-63% | 54-62% | 53-61% |
+| Mean predicted probability of the reported pair | 0.045-0.065 | 0.045-0.065 | 0.045-0.065 |
+
+**Finding.** At 16x the draws about 6% of the pairs that were zero at 64 become positive, but the reported pairs among
+them get a mean predicted probability of 2e-05 to 7e-05. Together the formerly-zero pairs take 0.2-0.6% of each first
+choice's second-choice mass, while 54-61% of respondents report one of them. The share of reported choices on pairs
+below 1e-4 barely moves and the second-choice q is flat. At this theta the model's population probability on those
+pairs is close to zero, so more draws give a precise near-zero rather than more weight.
+
+**Why the optimizer still sees a slope.** The moments are first/second characteristic correlations aggregated over
+pairs, which move smoothly with the taste spreads through the pairs that have support. The binding constraint is the
+one from LEARNINGS 36: one set of spreads must deliver both first-choice sorting and second-choice dispersion.
+
+**Consequence.** Estimating with more draws will not fix the PCM's second-choice misfit. The test fixes theta, so it
+does not rule out that a smoother objective would lead the optimizer elsewhere, but the flat q makes that unlikely.
+The remaining explanations are that the survey measures consideration, or that the model lacks high-rank horizontal
+taste. The leave-one-survey-year-out CV of the matched logit (pending final folds) bears on the first.
