@@ -1551,10 +1551,12 @@ class GMYSpec(PaperSpec):
         x = merged[list(SECOND_CHOICE_CHARS)].to_numpy(float)
         return first_second_correlations(s_m, C, x), x, s_m
 
-    def second_choice_moment(self, weight: float = SC_WEIGHT) -> list[SecondChoiceMoments]:
+    def second_choice_moment(self, weight: float = SC_WEIGHT, only: Sequence[int] | None = None
+                             ) -> list[SecondChoiceMoments]:
         """GMY's second-choice correlation moments (V4) for the second-choice years in ``--years``: 11 characteristics
-        x year, NaN data rows dropped (41 rows on all four years), weight 30 (D6), merged product set (D3)."""
-        years = [y for y in SECOND_CHOICE_YEARS if y in self.years]
+        x year, NaN data rows dropped (41 rows on all four years), weight 30 (D6), merged product set (D3).
+        ``only``: just these survey years (default all four)."""
+        years = [y for y in SECOND_CHOICE_YEARS if y in self.years and (only is None or y in only)]
         if not years:
             return []
         corr, x, s = {}, {}, {}

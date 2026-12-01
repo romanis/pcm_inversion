@@ -400,7 +400,8 @@ def same_moments_problem(threads: int, households: int = 2000, years: tuple[int,
                          fd_max_gap: int = 3, seed: int = SEED, utility: str = "gmy",
                          moments: str = "demand_supply_msfd_own", drop_blocks: Sequence[str] = (),
                          start_theta: Mapping[str, float] | None = None, cost_shifters: str = "excluded",
-                         alo_moments: str = "off", drop_second_choice: bool = False) -> tuple[Any, Any, dict[str, Any]]:
+                         alo_moments: str = "off", drop_second_choice: bool = False,
+                         second_choice_years: Sequence[int] | None = None) -> tuple[Any, Any, dict[str, Any]]:
     """(NFPGMMProblem, GMYSpec, design): a mixed logit (``MixedLogitModel``, the harness's BLP contraction) on the
     moment blocks of the PCM's ``--moments <moments> --weighting joint_cue [--drop-block ...]`` problem
     (``GMYSpec.moment_blocks``): the same products (twins merged, shares below 1e-5 dropped, price ties spread), the
@@ -412,7 +413,9 @@ def same_moments_problem(threads: int, households: int = 2000, years: tuple[int,
     ``utility``: ``gmy`` is GMY's spec 6 with alpha the first nonlinear parameter (a pattern term on price with a
     demographic of ones, so ds/dp, which the supply blocks read, moves with it); ``pcm_matched`` is the PCM's utility
     (``_pcm_matched_design``). ``cost_shifters``, ``alo_moments`` and ``drop_second_choice`` are the PCM's options of
-    the same names (``--drop-second-choice`` leaves the second-choice block out of both models' objectives alike)."""
+    the same names (``--drop-second-choice`` leaves the second-choice block out of both models' objectives alike).
+    ``second_choice_years``: the second-choice block keeps only these survey years (a proper, non-empty subset of the
+    loaded ones; the rest are held out, ``held_out_second_choice``); None keeps all four."""
     from nfp_harness.problem import NFPGMMProblem
 
     if utility not in UTILITIES:
@@ -425,6 +428,9 @@ def same_moments_problem(threads: int, households: int = 2000, years: tuple[int,
     spec.set_weighting_mode("joint_cue", list(drop_blocks))
     spec.drop_second_choice = bool(drop_second_choice)
     ms, _ = spec.moment_blocks(moments, True)
+    sc_years = _second_choice_years(spec, second_choice_years, drop_second_choice)
+    if sc_years is not None:   # the block on the kept survey years only, in its place
+        ms = [spec.second_choice_moment(only=sc_years)[0] if m.name == "second_choice" else m for m in ms]
     p, a = spec.products, spec.agents.copy()
     a["one"] = 1.0
     yrs = [int(y) for y in spec.years]
@@ -477,7 +483,35 @@ def same_moments_problem(threads: int, households: int = 2000, years: tuple[int,
         design["alo_moments"] = alo_moments
     if drop_second_choice:
         design["drop_second_choice"] = True
+    if sc_years is not None:
+        design["second_choice_years"] = list(sc_years)
     return prob, spec, design
+
+
+def _second_choice_years(spec: Any, years: Sequence[int] | None, drop_second_choice: bool) -> list[int] | None:
+    """The validated survey years of ``--second-choice-years`` (None: all, the default)."""
+    if years is None:
+        return None
+    loaded = [y for y in gmy_pcm.SECOND_CHOICE_YEARS if y in spec.years]
+    kept = sorted({int(y) for y in years})
+    if drop_second_choice:
+        raise ValueError("--second-choice-years and --drop-second-choice exclude each other")
+    if not kept or not set(kept) < set(loaded):
+        raise ValueError(f"--second-choice-years must be a proper non-empty subset of the loaded survey years "
+                         f"{loaded}, got {kept}")
+    return kept
+
+
+def held_out_second_choice(spec: Any, drop_second_choice: bool, second_choice_years: Sequence[int] | None
+                           ) -> list[Any]:
+    """The second-choice block of the survey years the objective leaves out (all of them under
+    ``--drop-second-choice``, the complement of ``--second-choice-years``), scored out of sample at the estimate."""
+    kept = _second_choice_years(spec, second_choice_years, drop_second_choice)
+    if drop_second_choice:
+        return spec.second_choice_moment()
+    if kept is None:
+        return []
+    return spec.second_choice_moment(only=[y for y in gmy_pcm.SECOND_CHOICE_YEARS if y not in kept])
 
 
 def same_moments_evaluate(prob: Any, theta: np.ndarray, held_out: Sequence[Any] = ()) -> dict[str, Any]:
@@ -564,7 +598,8 @@ def same_moments_fit(prob: Any, theta0: np.ndarray, max_nfev: int, max_rounds: i
                      ) -> tuple[np.ndarray, dict[str, Any]]:
     """CUE by nonlinear least squares on r(theta) = sqrt(n) L(theta)^-1 g(theta) with S(theta) = L L', so r'r =
     q_CUE, and a central-difference Jacobian (the supply blocks' log mc has no analytic derivative on the logit),
-    restarted from its endpoint while q still falls; the contraction warm-starts from the best point so far. A theta
+    restarted from its endpoint while q still falls; the contraction warm-starts from the best point so far, whose
+    theta is also written to results/<tag>.best.npz (a run stopped early is scored from it). A theta
     at which some household's price coefficient is not negative is refused (no Nash markups). Standard errors
     (J'J)^-1 from the final Jacobian of r."""
     import scipy.linalg
@@ -590,6 +625,7 @@ def same_moments_fit(prob: Any, theta0: np.ndarray, max_nfev: int, max_rounds: i
         if q < best["q"]:
             best["q"] = q
             prob.commit(th)
+            np.savez(OUT / f"{tag}.best.npz", theta=np.asarray(th, dtype=float), names=np.array(names), q=q)
             log.info("q_CUE %.4f (evaluations %d, %.0f s)", q, prob.model.evaluations, time.time() - t_start)
         return r
 
@@ -660,7 +696,9 @@ def _logit_counterfactuals(model: MixedLogitModel, theta: np.ndarray, delta: np.
 def same_moments_main(args: Any) -> None:
     """Fit a mixed logit on the PCM's moments and write results/<tag>.{json,npz,log}."""
     years = tuple(args.years) if args.years else gmy_pcm.ALL_YEARS
+    sc_years = args.second_choice_years
     tag = (f"blp_same_moments_{args.utility}_{len(years)}y" + ("_nosc" if args.drop_second_choice else "")
+           + ("_sc" + "_".join(str(y) for y in sorted(set(sc_years))) if sc_years else "")
            + (f"_{args.tag}" if args.tag else ""))
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
                         handlers=[logging.FileHandler(OUT / f"{tag}.log"), logging.StreamHandler()])
@@ -675,8 +713,9 @@ def same_moments_main(args: Any) -> None:
                                               start_theta=st if args.utility == "pcm_matched" and not own_fit
                                               else None,
                                               cost_shifters=args.cost_shifters, alo_moments=args.alo_moments,
-                                              drop_second_choice=args.drop_second_choice)
-    held = spec.second_choice_moment() if args.drop_second_choice else []
+                                              drop_second_choice=args.drop_second_choice,
+                                              second_choice_years=sc_years)
+    held = held_out_second_choice(spec, args.drop_second_choice, sc_years)
     prob.segments = spec.products[spec.groups].astype(str).to_numpy()   # type: ignore[attr-defined]
     log.info("%s: %d products, %d moments, identification %s", design, prob.n, prob.k, prob.identification)
     theta0 = prob.layout.starts()
@@ -737,6 +776,10 @@ def main() -> None:
     ap.add_argument("--drop-second-choice", action="store_true",
                     help="same-moments: as the PCM's --drop-second-choice (the second-choice block out of the "
                          "objective, scored out of sample at the estimate; output names gain _nosc)")
+    ap.add_argument("--second-choice-years", type=int, nargs="+", default=None,
+                    help="same-moments: keep only these second-choice survey years (of 1991 1999 2005 2015) in the "
+                         "objective; the others are scored out of sample at the estimate at weight 30 (default all "
+                         "four; output names gain _sc<years>)")
     ap.add_argument("--tag", default="", help="suffix of the output names (default none)")
     ap.add_argument("--ftol", type=float, default=1e-9, help="fit: least_squares ftol (default estimation.m's)")
     ap.add_argument("--xtol", type=float, default=1e-10, help="fit: least_squares xtol")
