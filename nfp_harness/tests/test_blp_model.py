@@ -502,3 +502,89 @@ def test_same_moments_without_a_product_level_block_scores_gmys_fixed_weight() -
     assert out["q_cue"] == pytest.approx(q_micro + q_sc, rel=1e-10)
     assert out["df"] == len(out["micro"]) + len(out["second_choice"]) - prob.layout.n_free()
     assert "lerner_median" not in out
+
+
+def test_same_moments_drop_second_choice_removes_exactly_its_term() -> None:
+    """estimate_blp.py same-moments --drop-second-choice on the joint CUE set: at one theta q_CUE falls by exactly the
+    second-choice term of the full problem and df by its rows, the other blocks' terms are unchanged, the design
+    records the option (and only then), and the held-out score reproduces the full problem's second-choice term and
+    rows."""
+    blp = _gmy_blp()
+    kw = dict(households=200, years=(1998, 1999, 2000), moments="demand_supply_msfd_own", drop_blocks=["event_cost"],
+              cost_shifters="in_cost", alo_moments="c4c6c")
+    prob, spec, design = blp.same_moments_problem(4, **kw)
+    try:
+        theta = prob.layout.starts()
+        full = blp.same_moments_evaluate(prob, theta)
+    finally:
+        prob.model.close()
+    assert "drop_second_choice" not in design and full["status"] == "ok"
+    prob, spec, design = blp.same_moments_problem(4, drop_second_choice=True, **kw)
+    try:
+        sc = spec.second_choice_moment()
+        assert "second_choice" not in prob.blocks and design["drop_second_choice"] is True
+        out = blp.same_moments_evaluate(prob, theta, sc)
+    finally:
+        prob.model.close()
+    assert out["status"] == "ok"
+    q_sc = full["q_blocks"]["second_choice"]
+    assert q_sc > 0 and "second_choice" not in out["q_blocks"]
+    assert out["q_cue"] == pytest.approx(full["q_cue"] - q_sc, rel=1e-9)
+    for b, v in out["q_blocks"].items():
+        assert v == pytest.approx(full["q_blocks"][b], rel=1e-9, abs=1e-12), b
+    assert out["df"] == full["df"] - sc[0].k
+    held = out["held_out"]["second_choice"]
+    assert held["status"] == "ok" and held["rows"] == sc[0].k
+    assert held["q"] == pytest.approx(q_sc, rel=1e-9)
+    assert [r["row"] for r in out["second_choice"]] == [r["row"] for r in full["second_choice"]]
+    np.testing.assert_allclose([r["model"] for r in out["second_choice"]],
+                               [r["model"] for r in full["second_choice"]], rtol=1e-9, atol=1e-12)
+
+
+def test_same_moments_second_choice_years_holds_out_exactly_the_other_years() -> None:
+    """estimate_blp.py same-moments --second-choice-years: at one theta q_CUE falls by exactly the held-out years'
+    share of the full second-choice term and df by their rows, the other blocks are unchanged, the kept rows are the
+    full problem's rows of those years, the held-out score reproduces the left-out years' term and rows at weight 30,
+    the design records the option only when set, and an empty, full or out-of-range year set is refused."""
+    blp = _gmy_blp()
+    kw = dict(households=200, years=(1999, 2000, 2004, 2005), moments="demand_supply_msfd_own",
+              drop_blocks=["event_cost"], cost_shifters="in_cost", alo_moments="c4c6c")
+    prob, spec, design = blp.same_moments_problem(4, **kw)
+    try:
+        theta = prob.layout.starts()
+        full = blp.same_moments_evaluate(prob, theta)
+        assert blp.held_out_second_choice(spec, False, None) == []
+        for bad in ([], [1999, 2005], [1991], [2015]):
+            with pytest.raises(ValueError):
+                blp.held_out_second_choice(spec, False, bad)
+        with pytest.raises(ValueError):
+            blp.held_out_second_choice(spec, True, [1999])
+    finally:
+        prob.model.close()
+    assert "second_choice_years" not in design and full["status"] == "ok"
+    rows_by_year = {y: [r for r in full["second_choice"] if r["row"].startswith(f"{y} ")] for y in (1999, 2005)}
+    assert all(rows_by_year.values())
+    q_year = {y: 900.0 * sum((r["model"] - r["data"]) ** 2 for r in rs) for y, rs in rows_by_year.items()}
+    assert sum(q_year.values()) == pytest.approx(full["q_blocks"]["second_choice"], rel=1e-9)
+    prob, spec, design = blp.same_moments_problem(4, second_choice_years=[2005], **kw)
+    try:
+        held = blp.held_out_second_choice(spec, False, [2005])
+        assert design["second_choice_years"] == [2005] and [m.years for m in held] == [(1999,)]
+        sc = next(m for m in prob.moments if m.name == "second_choice")
+        assert sc.years == (2005,)
+        out = blp.same_moments_evaluate(prob, theta, held)
+    finally:
+        prob.model.close()
+    assert out["status"] == "ok"
+    assert out["q_blocks"]["second_choice"] == pytest.approx(q_year[2005], rel=1e-9)
+    assert out["q_cue"] == pytest.approx(full["q_cue"] - q_year[1999], rel=1e-9)
+    for b, v in out["q_blocks"].items():
+        if b != "second_choice":
+            assert v == pytest.approx(full["q_blocks"][b], rel=1e-9, abs=1e-12), b
+    assert out["df"] == full["df"] - len(rows_by_year[1999])
+    assert out["second_choice"] == pytest.approx(rows_by_year[2005])
+    ho = out["held_out"]["second_choice"]
+    assert ho["status"] == "ok" and ho["rows"] == len(rows_by_year[1999])
+    assert ho["q"] == pytest.approx(q_year[1999], rel=1e-9)
+    assert ho["labels"] == [r["row"] for r in rows_by_year[1999]]
+    np.testing.assert_allclose(ho["model"], [r["model"] for r in rows_by_year[1999]], rtol=1e-9, atol=1e-12)
