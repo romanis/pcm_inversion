@@ -31,9 +31,9 @@ Stages: ``published`` evaluates everything at Table 4's theta (no step-1 search)
 theta. ``--years`` fits a subset of markets (the micro moments then pool over the years kept; the second-choice
 moments need 1991, 1999, 2005, 2015 among them).
 
-Run: python gmy_replication/estimate_blp.py {published,fit} [--households 1000]
+Run: python replications/gmy/estimate_blp.py {published,fit} [--households 1000]
      [--threads 32] [--max-nfev 200] [--years 1980 1991 ...]
-Outputs (untracked): gmy_replication/results/blp_<stage>_h<H>[_years].{json,npz}, blp_<stage>_h<H>.log
+Outputs (untracked): replications/gmy/results/blp_<stage>_h<H>[_years].{json,npz}, blp_<stage>_h<H>.log
 """
 from __future__ import annotations
 
@@ -51,8 +51,8 @@ from typing import Any, Mapping, Sequence
 THREADS_DEFAULT = 32
 for _v in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ.setdefault(_v, "1")   # parallelism is across markets, one BLAS thread each
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "nevo_replication" / ".vendor")]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "replications" / "nevo" / ".vendor")]
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402

@@ -47,15 +47,15 @@ alias (Sargan is the default) so commands and run directories written with it ke
 The options every paper shares (``--a-lo``, ``--fix``, ``--start-theta-except``, ``--warm-delta``, ``--cold-draws``,
 ``--max-iterations``, beside those above) come from nfp_harness.paper.PaperSpec; each is in the run key only when set.
 
-Run (results under petrin_replication/results/harness/, untracked):
-  python petrin_replication/estimate_pcm.py run --stage prefit --nu 4
-  python petrin_replication/estimate_pcm.py run --stage gate --nu 4 [--detach]
-  python petrin_replication/estimate_pcm.py run --stage all --nu 16 --detach
-  python petrin_replication/estimate_pcm.py run --stage margin_band --nu 16 \
+Run (results under replications/petrin/results/harness/, untracked):
+  python replications/petrin/estimate_pcm.py run --stage prefit --nu 4
+  python replications/petrin/estimate_pcm.py run --stage gate --nu 4 [--detach]
+  python replications/petrin/estimate_pcm.py run --stage all --nu 16 --detach
+  python replications/petrin/estimate_pcm.py run --stage margin_band --nu 16 \
       --start-gate <gate dir> --detach
-  python petrin_replication/estimate_pcm.py run --stage a_lo_band --nu 16 \
+  python replications/petrin/estimate_pcm.py run --stage a_lo_band --nu 16 \
       --start-theta <run dir>/stages/band.2.5.step2.npz --detach
-  python petrin_replication/estimate_pcm.py status --nu 16
+  python replications/petrin/estimate_pcm.py status --nu 16
 Resume a killed run by relaunching the identical command.
 """
 from __future__ import annotations
@@ -68,8 +68,8 @@ os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")   # idle OpenMP teams must n
 os.environ.setdefault("OMP_DYNAMIC", "FALSE")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "8")    # numpy work is small; keep cores for the kernel
 os.environ.setdefault("MKL_NUM_THREADS", "8")         # anaconda's MKL (loaded via scipy/pyblp) spins a 192-thread pool otherwise
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "nevo_replication" / ".vendor")]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "replications" / "nevo" / ".vendor")]
 
 import dataclasses  # noqa: E402
 from typing import Any  # noqa: E402
@@ -660,7 +660,7 @@ class PetrinSpec(PaperSpec):
         return row
 
     def band_reference_rows(self) -> list[dict[str, Any]]:
-        """BLP rows for band.csv from petrin_replication/results/blp_*_summary.json (columns they carry)."""
+        """BLP rows for band.csv from replications/petrin/results/blp_*_summary.json (columns they carry)."""
         rows = []
         for label, d in comparison.load_summaries({k: HERE / "results" / f for k, f in BLP_SUMMARIES.items()}).items():
             if d.get("group_diversion"):

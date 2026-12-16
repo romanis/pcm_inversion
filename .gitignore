@@ -4,25 +4,25 @@ build
 *.json
 __pycache__
 build-dbg
-nevo_replication/.vendor
-nevo_replication/results/*.pkl
-nevo_replication/results/*.npz
+replications/nevo/.vendor
+replications/nevo/results/*.pkl
+replications/nevo/results/*.npz
 build-rel
 __pycache__
 build-rel2
 # Replication folders: only the two final scripts per paper are tracked
 # (estimate_blp.py, estimate_pcm.py). Logs, results, probes and checks stay local.
-petrin_replication/*
-!petrin_replication/estimate_blp.py
-!petrin_replication/estimate_pcm.py
-nevo_replication/*
-!nevo_replication/estimate_blp.py
-!nevo_replication/estimate_pcm.py
-# GMY: the raw replication package (Dataverse doi:10.7910/DVN/CZGOKP) is unpacked into gmy_replication/data/
-gmy_replication/*
-!gmy_replication/estimate_blp.py
-!gmy_replication/estimate_pcm.py
-gmy_replication/data/
+replications/petrin/*
+!replications/petrin/estimate_blp.py
+!replications/petrin/estimate_pcm.py
+replications/nevo/*
+!replications/nevo/estimate_blp.py
+!replications/nevo/estimate_pcm.py
+# GMY: the raw replication package (Dataverse doi:10.7910/DVN/CZGOKP) is unpacked into replications/gmy/data/
+replications/gmy/*
+!replications/gmy/estimate_blp.py
+!replications/gmy/estimate_pcm.py
+replications/gmy/data/
 
 # Estimation harness: compiled module and pytest cache
 nfp_harness/_native/*.so

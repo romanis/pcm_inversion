@@ -235,7 +235,7 @@ def test_checkpoint_history_and_resume(medium: dict[str, Any], tmp_path: pathlib
 
 
 def _petrin_module() -> Any:
-    path = ROOT / "petrin_replication" / "estimate_pcm.py"
+    path = ROOT / "replications" / "petrin" / "estimate_pcm.py"
     spec = importlib.util.spec_from_file_location("estimate_pcm_for_mpec_test", path)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
@@ -246,7 +246,7 @@ def _petrin_module() -> Any:
 def _gate_theta(names: list[str], start: np.ndarray) -> np.ndarray | None:
     """theta at the nu-4 gate minimum (lambda = 1, lowest q_fixed), read-only; layout starts for parameters the gate
     does not carry (a_lo). ``NFP_PETRIN_GATE`` overrides the profile.csv path."""
-    path = pathlib.Path(os.environ.get("NFP_PETRIN_GATE", ROOT / "petrin_replication" / "results" / "harness" /
+    path = pathlib.Path(os.environ.get("NFP_PETRIN_GATE", ROOT / "replications" / "petrin" / "results" / "harness" /
                                        "petrin_pcm_9367ef1cc1" / "gate" / "profile_sigma_ray" / "profile.csv"))
     if not path.exists():
         return None

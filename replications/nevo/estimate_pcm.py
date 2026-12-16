@@ -17,9 +17,9 @@ sigma_firm_f^2) taste per firm's brands). Moments: Z = the 20 excluded instrumen
 moments on xi = delta demeaned by brand (``Absorb``), W1 = (Z'Z/n)^-1 (pyblp's one-step). Stages: nfp_harness.pipeline
 (prefit of the three taste spreads, step1 = the one-step GMM, step2, post, stability); no gate is required.
 
-Run (results under nevo_replication/results/harness/, untracked):
-  python nevo_replication/estimate_pcm.py run --stage step1 [--threads 32]
-  python nevo_replication/estimate_pcm.py run --stage all --detach
+Run (results under replications/nevo/results/harness/, untracked):
+  python replications/nevo/estimate_pcm.py run --stage step1 [--threads 32]
+  python replications/nevo/estimate_pcm.py run --stage all --detach
 Options of this paper: --gh-nodes, --draws {gh,sobol}, --firm-taste, --drop DSUGAR,DPRICE,RATIO; the shared ones
 (--start-theta, --fix, ...) come from nfp_harness.paper.PaperSpec.
 """
@@ -33,8 +33,8 @@ os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
 os.environ.setdefault("OMP_DYNAMIC", "FALSE")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "8")
 os.environ.setdefault("MKL_NUM_THREADS", "8")
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "nevo_replication" / ".vendor")]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "replications" / "nevo" / ".vendor")]
 
 from typing import Any  # noqa: E402
 

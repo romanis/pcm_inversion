@@ -1,5 +1,5 @@
 """Grieco, Murry & Yurukoglu (2024, QJE) US automobiles, exact pure characteristics model (PCM), as a spec on
-nfp_harness (GMY exact-PCM spec, docs/estimation_harness; mirrors petrin_replication/estimate_pcm.py).
+nfp_harness (GMY exact-PCM spec, docs/estimation_harness; mirrors replications/petrin/estimate_pcm.py).
 
     u_ijt = delta_jt + x_jt . t_i - alpha_i p_jt,   u_i0t = 0,   p in $10k of 2015
     x     = [1, van, suv, truck, z log footprint, z log hp, z log mpg, lux, sport, electric, EuroBrand, USBrand]
@@ -80,12 +80,12 @@ value for the whole chain (a calibration band, GMY_ROUND4 item 3; ``ParameterLay
 ``--robustness``, ``--cold-draws``, ``--max-iterations``, ``--outer`` and ``--start-gate`` are the options every paper
 shares (nfp_harness.paper.PaperSpec).
 
-Run (results under gmy_replication/results/harness/, untracked):
-  python gmy_replication/estimate_pcm.py run --stage prefit --nu 4 \\
+Run (results under replications/gmy/results/harness/, untracked):
+  python replications/gmy/estimate_pcm.py run --stage prefit --nu 4 \\
       --years 1980 1991 1999 2005 2015 2018 --threads 64
-  python gmy_replication/estimate_pcm.py run --stage all --nu 16 --threads 192 --detach
-  python gmy_replication/estimate_pcm.py status --nu 16
-  python gmy_replication/estimate_pcm.py evaluate [--years 1980 1999 2018] [--nu 1]
+  python replications/gmy/estimate_pcm.py run --stage all --nu 16 --threads 192 --detach
+  python replications/gmy/estimate_pcm.py status --nu 16
+  python replications/gmy/estimate_pcm.py evaluate [--years 1980 1999 2018] [--nu 1]
 Resume a killed run by relaunching the identical command.
 """
 from __future__ import annotations
@@ -98,8 +98,8 @@ os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
 os.environ.setdefault("OMP_DYNAMIC", "FALSE")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "8")
 os.environ.setdefault("MKL_NUM_THREADS", "8")
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "nevo_replication" / ".vendor")]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "replications" / "nevo" / ".vendor")]
 
 import argparse  # noqa: E402
 import dataclasses  # noqa: E402
@@ -305,7 +305,7 @@ PAPER = {"table5": {1980: (-5.96, -5.78, -5.49, -5.13, -4.30), 2018: (-9.37, -8.
 # Grieco, Murry & Yurukoglu (2024, QJE 139(2)) US automobile data: products, CPS households, micro moments
 # and second-choice matrices, read from the authors' replication package (Harvard Dataverse doi:10.7910/DVN/CZGOKP,
 # ``GMY_Replication.tar.gz``, MIT licence). The raw files are not committed: unpack the package so that
-# ``<root>/data/data_blp.csv`` exists (default root ``gmy_replication/data/GMY_Replication`` of this repo).
+# ``<root>/data/data_blp.csv`` exists (default root ``replications/gmy/data/GMY_Replication`` of this repo).
 #
 # Every rule below is the authors' code in ``codes/`` of the package, cited by file:
 #
@@ -372,7 +372,7 @@ def package_root(root: str | pathlib.Path | None = None) -> pathlib.Path:
     r = pathlib.Path(root) if root is not None else DEFAULT_ROOT
     if not (r / "data" / "data_blp.csv").is_file():
         raise FileNotFoundError(f"{r}/data/data_blp.csv not found: unpack GMY_Replication.tar.gz there "
-                                f"(fetch_package in gmy_replication/estimate_pcm.py downloads it from {DATAVERSE_DOI})")
+                                f"(fetch_package in replications/gmy/estimate_pcm.py downloads it from {DATAVERSE_DOI})")
     return r
 
 

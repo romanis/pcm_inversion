@@ -66,8 +66,8 @@ def synthetic_inputs(bound: str) -> dict[str, Any]:
 def gmy_1980_inputs(threads: int) -> dict[str, Any]:
     """GMY 1980 at nu = 1 from the GMY spec, theta at its starting point, delta from one cold solve_market."""
     root = pathlib.Path(__file__).resolve().parents[3]
-    sys.path[:0] = [str(root), str(root / "gmy_replication"), str(root / "nevo_replication" / ".vendor")]
-    import estimate_pcm as gmy  # gmy_replication/estimate_pcm.py
+    sys.path[:0] = [str(root), str(root / "replications" / "gmy"), str(root / "replications" / "nevo" / ".vendor")]
+    import estimate_pcm as gmy  # replications/gmy/estimate_pcm.py
 
     spec = gmy.GMYSpec((1980,), robustness=("no_age_taste",))   # the round-2 layout the fixtures were built on
     layout = spec.layout()

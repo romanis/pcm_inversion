@@ -7,15 +7,15 @@ to NaN). Wall-clock fields and thread counts are not pinned.
 
 Cases (``CASES``):
 
-- ``petrin_pcm``: petrin_replication/estimate_pcm.py, ``PetrinSpec`` on all 13 markets (fewer than 11 leave the
+- ``petrin_pcm``: replications/petrin/estimate_pcm.py, ``PetrinSpec`` on all 13 markets (fewer than 11 leave the
   demand or supply instruments rank-deficient and the spec refuses), ``build_problem(nu=1, seed=0, moments="all")``
   = Sargan aggregate + CEX micro + log-cost supply, ``evaluate`` at the layout starts with the Jacobian from a stored
   warm start (``harness_case``), then the post-estimation outputs at that point.
-- ``gmy_pcm`` (round-4 layout, age tastes on) and ``gmy_pcm_no_age_taste`` (round-2 layout): gmy_replication/
+- ``gmy_pcm`` (round-4 layout, age tastes on) and ``gmy_pcm_no_age_taste`` (round-2 layout): replications/gmy/
   estimate_pcm.py, ``GMYSpec(GMY_YEARS, households=GMY_HOUSEHOLDS)``, ``build_problem(nu=1, seed=0,
   moments="demand_supply")`` = Sargan aggregate + group micro + second choice + supply, as Petrin. The round-4 case
   sets the two age tastes (start 0) to ``GMY_AGE_TASTES``; at 0 the two layouts give identical g and delta.
-- ``nevo_pcm``: nevo_replication/estimate_pcm.py's ``NevoSpec`` on the harness, 5-node Gauss-Hermite grid,
+- ``nevo_pcm``: replications/nevo/estimate_pcm.py's ``NevoSpec`` on the harness, 5-node Gauss-Hermite grid,
   ``evaluate`` at the layout starts: q, the moments g = Z'xi/n, the gradient of q, delta, xi, G and W. The golden was
   written on 0e95f4a by the script's own pre-harness ``PCMProblem`` (legacy ``python_pcm_demand`` binding) at its
   ``start_values()``, the same theta. delta, xi and g stay bit-identical: the same consumers, the same cold
@@ -23,12 +23,12 @@ Cases (``CASES``):
   harness computes them by a different but equivalent sequence of operations: W (``NFPGMMProblem.set_weighting``
   stores 0.5 (W + W'), and ``inv(Z'Z/n)`` is symmetric only to 5e-16), q (through W), G (the kernel's LU solve of
   ds/ddelta D = -ds/dtheta and (Z'M/n) D, where the old code used numpy's solve and Z'D/n) and the gradient of q.
-- ``gmy_blp``: gmy_replication/estimate_blp.py ``main()`` stage ``published`` (GMY's Table 4 theta, no fit) on
+- ``gmy_blp``: replications/gmy/estimate_blp.py ``main()`` stage ``published`` (GMY's Table 4 theta, no fit) on
   ``GMY_YEARS`` with ``GMY_HOUSEHOLDS`` households; writes go to a temporary directory.
 - ``kernel_synthetic``: the two synthetic markets of ``tests/fixtures/gmy_baseline.py`` (every ``pcm_kernel`` function,
   data-free), so the kernel baseline is tracked and always checked.
 
-Not pinned: petrin_replication/estimate_blp.py. Its pyblp evaluation at the initial sigma and pi (``main("micro")`` with
+Not pinned: replications/petrin/estimate_blp.py. Its pyblp evaluation at the initial sigma and pi (``main("micro")`` with
 ``Optimization("return")``) takes about 210 s and is not reproducible run to run: two runs on c96d4b8 with identical
 environments differed by up to 5e-8 in beta and the objective.
 
@@ -61,7 +61,7 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 GOLDEN_DIR = pathlib.Path(__file__).resolve().parent
-VENDOR = ROOT / "nevo_replication" / ".vendor"
+VENDOR = ROOT / "replications" / "nevo" / ".vendor"
 MAX_THREADS = 24          # cores this suite may occupy; the Nevo pool is sized to stay within it
 TIMEOUT = 900             # seconds per isolated case run
 GMY_YEARS = (1980, 1999)                  # 1980: a Table 5 year; 1999: a second-choice and MRI micro year
@@ -398,7 +398,7 @@ def harness_case(make: Callable[[int], tuple[Any, Any]], threads: int, inputs: P
 
 def build_petrin_pcm(threads: int, inputs: Pins | None) -> Pins:
     def make(t: int) -> tuple[Any, Any]:
-        mod = sys.modules.get("golden_petrin_pcm") or load_script("petrin_replication/estimate_pcm.py",
+        mod = sys.modules.get("golden_petrin_pcm") or load_script("replications/petrin/estimate_pcm.py",
                                                                   "golden_petrin_pcm")
         spec = mod.PetrinSpec()
         return spec.build_problem(1, 0, t, "all"), spec
@@ -409,7 +409,7 @@ def build_gmy_pcm(robustness: tuple[str, ...], theta_changes: dict[str, float] |
                   ) -> Callable[[int, Pins | None], Pins]:
     def build(threads: int, inputs: Pins | None) -> Pins:
         def make(t: int) -> tuple[Any, Any]:
-            mod = sys.modules.get("golden_gmy_pcm") or load_script("gmy_replication/estimate_pcm.py", "golden_gmy_pcm")
+            mod = sys.modules.get("golden_gmy_pcm") or load_script("replications/gmy/estimate_pcm.py", "golden_gmy_pcm")
             spec = mod.GMYSpec(GMY_YEARS, households=GMY_HOUSEHOLDS, robustness=robustness)
             return spec.build_problem(1, 0, t, "demand_supply"), spec
         return harness_case(make, threads, inputs, warm=True, theta_changes=theta_changes)
@@ -418,7 +418,7 @@ def build_gmy_pcm(robustness: tuple[str, ...], theta_changes: dict[str, float] |
 
 def build_nevo_pcm(threads: int, inputs: Pins | None) -> Pins:
     del inputs
-    mod = load_script("nevo_replication/estimate_pcm.py", "golden_nevo_pcm")
+    mod = load_script("replications/nevo/estimate_pcm.py", "golden_nevo_pcm")
     spec = mod.NevoSpec()
     spec.gh_nodes = NEVO_GH_NODES
     prob = spec.build_problem(1, 0, threads, "all")
@@ -439,7 +439,7 @@ def build_nevo_pcm(threads: int, inputs: Pins | None) -> Pins:
 
 def build_gmy_blp(threads: int, inputs: Pins | None) -> Pins:
     del inputs
-    mod = load_script("gmy_replication/estimate_blp.py", "golden_gmy_blp")
+    mod = load_script("replications/gmy/estimate_blp.py", "golden_gmy_blp")
     with tempfile.TemporaryDirectory(prefix="golden_gmy_blp_") as d:
         mod.OUT = pathlib.Path(d)
         argv = sys.argv
@@ -470,7 +470,7 @@ def build_kernel_synthetic(threads: int, inputs: Pins | None) -> Pins:
 
 
 PCM_DATA = ("module:pyblp", "kernel")
-GMY_DATA = ("gmy_replication/data/GMY_Replication", "gmy_replication/results/blp_fit_h1000.json")
+GMY_DATA = ("replications/gmy/data/GMY_Replication", "replications/gmy/results/blp_fit_h1000.json")
 
 CASES: dict[str, Case] = {c.name: c for c in (
     Case("petrin_pcm", "Petrin", build_petrin_pcm, PCM_DATA, (1, 8),

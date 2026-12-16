@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-VENDOR = ROOT / "nevo_replication" / ".vendor"
+VENDOR = ROOT / "replications" / "nevo" / ".vendor"
 STAGE = "{stage}"   # replaced by the path of the fabricated stage file
 
 PETRIN = {
@@ -122,11 +122,11 @@ def compute(paper: str, case: str, base: pathlib.Path) -> tuple[str, str]:
     from nfp_harness.checkpoint import hash_options
 
     if paper == "petrin":
-        mod = load_script("petrin_replication/estimate_pcm.py", "runkey_petrin_pcm")
+        mod = load_script("replications/petrin/estimate_pcm.py", "runkey_petrin_pcm")
         spec, argv, default_base = mod.PetrinSpec(), list(PETRIN[case]), mod.RESULTS
         run = "petrin_pcm_0stage0001"
     else:
-        mod = load_script("gmy_replication/estimate_pcm.py", "runkey_gmy_pcm")
+        mod = load_script("replications/gmy/estimate_pcm.py", "runkey_gmy_pcm")
         spec, argv, default_base = mod.GMYSpec((1991, 1999)), list(GMY[case]), mod.HARNESS
         run = "gmy_pcm_0stage0002"
     if STAGE in argv:
@@ -146,9 +146,9 @@ def _needs(paper: str) -> None:
             sys.path.insert(0, p)
     if importlib.util.find_spec("pyblp") is None:
         pytest.skip("pyblp is not importable")
-    if paper == "gmy" and not (ROOT / "gmy_replication" / "data" / "GMY_Replication" / "data" / "data_blp.csv").exists():
+    if paper == "gmy" and not (ROOT / "replications" / "gmy" / "data" / "GMY_Replication" / "data" / "data_blp.csv").exists():
         pytest.skip("GMY replication package not unpacked")
-    if paper == "gmy" and not (ROOT / "gmy_replication" / "results" / "blp_fit_h1000.json").exists():
+    if paper == "gmy" and not (ROOT / "replications" / "gmy" / "results" / "blp_fit_h1000.json").exists():
         pytest.skip("GMY BLP fit missing")
     pytest.importorskip("nfp_harness._native")
 

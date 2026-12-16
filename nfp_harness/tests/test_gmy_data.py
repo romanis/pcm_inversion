@@ -1,5 +1,5 @@
-"""Tests for the data layer of gmy_replication/estimate_pcm.py on the Grieco, Murry & Yurukoglu (2024) package. Skipped when the package is not
-unpacked under gmy_replication/data/GMY_Replication (the raw data are not committed)."""
+"""Tests for the data layer of replications/gmy/estimate_pcm.py on the Grieco, Murry & Yurukoglu (2024) package. Skipped when the package is not
+unpacked under replications/gmy/data/GMY_Replication (the raw data are not committed)."""
 
 from __future__ import annotations
 

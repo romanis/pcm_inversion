@@ -75,7 +75,7 @@ def test_moment_on_a_logit_matrix_reproduces_the_blp_correlations() -> None:
     x = p[list(gmy.SECOND_CHOICE_CHARS)].to_numpy(float)
     s = p.shares.to_numpy(float)
     data_corr = first_second_correlations(s, data.second_choices[1999]["prob"], x)
-    blp = ROOT / "gmy_replication" / "results" / "blp_fit_h1000.json"
+    blp = ROOT / "replications" / "gmy" / "results" / "blp_fit_h1000.json"
     if blp.exists():
         ref = np.asarray(json.loads(blp.read_text())["second_choice"]["1999"]["data"], dtype=float)
         np.testing.assert_allclose(data_corr, ref, rtol=1e-12, atol=1e-14, equal_nan=True)
