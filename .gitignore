@@ -32,3 +32,6 @@ core.*
 
 # Solver environments (the cyipopt env of nfp_harness/mpec.py)
 .envs/
+
+# Private research log, kept local
+docs/LEARNINGS.md
