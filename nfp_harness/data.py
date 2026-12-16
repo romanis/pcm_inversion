@@ -26,7 +26,7 @@ def break_price_ties(prices: np.ndarray, market_ids: np.ndarray, min_gap: float)
 
     Within a market, products are taken in stable price order (ties keep their row order) and each
     price is raised to at least the previous one plus ``min_gap``. Rows keep their positions; only
-    values change. Same rule as ``break_price_ties`` in the local ``petrin_replication/pcm_petrin.py``.
+    values change. Same rule as ``break_price_ties`` in the local ``replications/petrin/pcm_petrin.py``.
     """
     prices = np.asarray(prices, dtype=float).ravel()
     market_ids = np.asarray(market_ids).ravel()

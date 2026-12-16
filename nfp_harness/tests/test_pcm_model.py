@@ -32,7 +32,7 @@ pcm_kernel = pytest.importorskip("nfp_harness._native").pcm_kernel
 from nfp_harness.models.pcm import PCMModel, PCMSpec, allocate_threads, kernel_status  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-VENDOR = ROOT / "nevo_replication" / ".vendor"
+VENDOR = ROOT / "replications" / "nevo" / ".vendor"
 LEGACY_BINDINGS = ROOT / "build-rel2" / "python_bindings"
 
 CHARS = ("const", "x1", "x2")

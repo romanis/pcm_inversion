@@ -119,7 +119,7 @@ def test_one_problem_path_with_aggregate_second_choice_and_group_micro_moments()
 
 
 def test_gmy_blp_objective_through_the_problem_path_equals_the_scripts() -> None:
-    """GMY's BLP (gmy_replication/estimate_blp.py) at Table 4's theta: the objective of an NFPGMMProblem on the same
+    """GMY's BLP (replications/gmy/estimate_blp.py) at Table 4's theta: the objective of an NFPGMMProblem on the same
     MixedLogitModel with the harness's GroupMicroMoments and SecondChoiceMoments equals the script's sum of squared
     residuals (the authors' ExjCondH.m micro moments and 30 x the second-choice residuals)."""
     import importlib.util
@@ -127,14 +127,14 @@ def test_gmy_blp_objective_through_the_problem_path_equals_the_scripts() -> None
     import sys
 
     root = pathlib.Path(__file__).resolve().parents[2]
-    for p in (str(root / "nevo_replication" / ".vendor"), str(root)):
+    for p in (str(root / "replications" / "nevo" / ".vendor"), str(root)):
         if p not in sys.path:
             sys.path.insert(0, p)
-    if not (root / "gmy_replication" / "data" / "GMY_Replication" / "data" / "data_blp.csv").exists():
+    if not (root / "replications" / "gmy" / "data" / "GMY_Replication" / "data" / "data_blp.csv").exists():
         pytest.skip("GMY replication package not unpacked")
     name = "test_blp_gmy_estimate_blp"
     if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, root / "gmy_replication" / "estimate_blp.py")
+        spec = importlib.util.spec_from_file_location(name, root / "replications" / "gmy" / "estimate_blp.py")
         assert spec is not None and spec.loader is not None
         mod = importlib.util.module_from_spec(spec)
         sys.modules[name] = mod
@@ -466,14 +466,14 @@ def _gmy_blp():
     import sys
 
     root = pathlib.Path(__file__).resolve().parents[2]
-    for p in (str(root / "nevo_replication" / ".vendor"), str(root)):
+    for p in (str(root / "replications" / "nevo" / ".vendor"), str(root)):
         if p not in sys.path:
             sys.path.insert(0, p)
-    if not (root / "gmy_replication" / "data" / "GMY_Replication" / "data" / "data_blp.csv").exists():
+    if not (root / "replications" / "gmy" / "data" / "GMY_Replication" / "data" / "data_blp.csv").exists():
         pytest.skip("GMY replication package not unpacked")
     name = "test_blp_gmy_estimate_blp"
     if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, root / "gmy_replication" / "estimate_blp.py")
+        spec = importlib.util.spec_from_file_location(name, root / "replications" / "gmy" / "estimate_blp.py")
         assert spec is not None and spec.loader is not None
         mod = importlib.util.module_from_spec(spec)
         sys.modules[name] = mod

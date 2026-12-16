@@ -23,7 +23,7 @@ from nfp_harness.weighting import (
     weight_from_covariance,
 )
 
-VENDOR = pathlib.Path(__file__).resolve().parents[2] / "nevo_replication" / ".vendor"
+VENDOR = pathlib.Path(__file__).resolve().parents[2] / "replications" / "nevo" / ".vendor"
 
 
 # ------------------------------------------------------------------ micro covariance, hand calculation

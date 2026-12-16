@@ -457,8 +457,8 @@ def test_compare_blp_table() -> None:
 # DESIGN 7 WP8: the old body-sigma nu=16 estimate as a numeric fixture
 # --------------------------------------------------------------------------------------------
 
-FIXTURE = ROOT / "petrin_replication" / "results"
-PETRIN = ROOT / "nevo_replication" / ".vendor" / "pyblp" / "data"
+FIXTURE = ROOT / "replications" / "petrin" / "results"
+PETRIN = ROOT / "replications" / "nevo" / ".vendor" / "pyblp" / "data"
 
 
 @pytest.mark.skipif(not ((FIXTURE / "pcm_estimates_body_nu16.npz").exists()

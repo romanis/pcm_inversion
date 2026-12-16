@@ -22,8 +22,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def gmy_module() -> Any:
-    """gmy_replication/estimate_pcm.py under its own module name (petrin_replication has an estimate_pcm too)."""
-    spec = importlib.util.spec_from_file_location("gmy_estimate_pcm", ROOT / "gmy_replication" / "estimate_pcm.py")
+    """replications/gmy/estimate_pcm.py under its own module name (petrin_replication has an estimate_pcm too)."""
+    spec = importlib.util.spec_from_file_location("gmy_estimate_pcm", ROOT / "replications" / "gmy" / "estimate_pcm.py")
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod   # registered before it runs: its dataclasses look their module up there

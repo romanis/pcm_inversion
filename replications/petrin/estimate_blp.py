@@ -11,8 +11,8 @@ by body type, inside share, the 1984 no-minivan consumer-surplus change at fixed
 prices re-solved to a Nash equilibrium (Petrin's headline), and that change by income group and
 family size. Households are in thousands and prices in $1000, so households x CS is in $ million.
 
-Run: python petrin_replication/estimate_blp.py [micro|nomicro|demand_micro|all]
-Outputs: petrin_replication/results/blp_<variant>_{summary.json,results.txt,results.pkl,product_level.csv}, blp_<variant>.npz
+Run: python replications/petrin/estimate_blp.py [micro|nomicro|demand_micro|all]
+Outputs: replications/petrin/results/blp_<variant>_{summary.json,results.txt,results.pkl,product_level.csv}, blp_<variant>.npz
 """
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ import sys
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "8")
 os.environ.setdefault("MKL_NUM_THREADS", "8")   # anaconda's MKL otherwise runs a spinning 192-thread pool
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "nevo_replication" / ".vendor")]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "replications" / "nevo" / ".vendor")]
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402

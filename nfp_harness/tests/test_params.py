@@ -117,7 +117,7 @@ def test_spec_validation() -> None:
 
 
 def _old_break_price_ties(p: np.ndarray, min_gap: float) -> np.ndarray:
-    """The rule in the local petrin_replication/pcm_petrin.py, one market at a time."""
+    """The rule in the local replications/petrin/pcm_petrin.py, one market at a time."""
     p = p.copy()
     order = np.argsort(p, kind="stable")
     for k in range(1, len(p)):

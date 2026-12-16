@@ -19,9 +19,9 @@ sketch, 7 work packages, 8 risks and open questions.
 These change the plan and the coders must know them.
 
 **F1. The current Petrin PCM uses only the 22 excluded instruments, so it is under-identified.**
-`petrin_replication/estimate_pcm.py` sets `Z = demand_instruments0..21` (22 columns) and
+`replications/petrin/estimate_pcm.py` sets `Z = demand_instruments0..21` (22 columns) and
 concentrates out 13 linear coefficients (X1) by IV with that Z. pyblp builds
-`ZD = [demand_instruments, exogenous X1 columns]` (`nevo_replication/.vendor/pyblp/primitives.py`
+`ZD = [demand_instruments, exogenous X1 columns]` (`replications/nevo/.vendor/pyblp/primitives.py`
 lines 135-144), which is 35 columns. A rank check on the Petrin data gives rank(Z) = 22 and
 rank([Z, X1]) = 35, so X1 is not in the span of Z. With 22 moments, 13 linear coefficients and 18
 nonlinear parameters (body-sigma spec) the old estimator had 31 unknowns for 22 moments. Nine
@@ -41,11 +41,11 @@ of every converged market, including trial points that the line search then reje
 separates the accepted state from trial state (`commit` / `restore`, section 2.1).
 
 **F4. The interpreter is `python`** (Python 3.12, numpy 1.26.4 with
-OpenBLAS, scipy 1.13.1). pyblp 1.3.0 is vendored at `nevo_replication/.vendor` (gitignored).
+OpenBLAS, scipy 1.13.1). pyblp 1.3.0 is vendored at `replications/nevo/.vendor` (gitignored).
 pybind11 comes from the user site-packages. The existing
 configured build tree `build-rel2` already holds googletest in `_deps`, so it does not need network
-access to reconfigure. `estimate_pcm.py` and `pcm_petrin.py` in `petrin_replication/` are
-byte-identical, and so are `nevo_replication/estimate_pcm.py` and `pcm_nevo.py`.
+access to reconfigure. `estimate_pcm.py` and `pcm_petrin.py` in `replications/petrin/` are
+byte-identical, and so are `replications/nevo/estimate_pcm.py` and `pcm_nevo.py`.
 
 **F5. Frontier membership depends only on y_ij = delta_j + x_j . t_i.** In
 `pcm_demand::shares` the conditional quality is `(delta + x t_i) / c_i` and the vertical model is
@@ -107,9 +107,9 @@ pcm_inversion/
   python_bindings/
     pcm_kernel_python.cpp          PYBIND11_MODULE(pcm_kernel, m) calling the three bind_* functions
     bind_solve.cpp, bind_events.cpp, bind_welfare.cpp
-  petrin_replication/estimate_pcm.py   rewritten as a Petrin spec on the harness
-  petrin_replication/estimate_blp.py   unchanged
-  nevo_replication/estimate_pcm.py     rewritten as a Nevo spec (last work package)
+  replications/petrin/estimate_pcm.py   rewritten as a Petrin spec on the harness
+  replications/petrin/estimate_blp.py   unchanged
+  replications/nevo/estimate_pcm.py     rewritten as a Nevo spec (last work package)
 ```
 
 Every replication folder keeps exactly `estimate_blp.py` and `estimate_pcm.py` tracked. All
@@ -118,8 +118,8 @@ reusable code goes in `nfp_harness`. The untracked helpers (`pcm_petrin.py`,
 stay local. No work package deletes them; their logic moves into `profile.py`, `models/pcm.py` and
 `models/pcm_post.py`.
 
-Results go to `petrin_replication/results/harness/<run_id>/`, which `.gitignore` already excludes
-(`petrin_replication/*`).
+Results go to `replications/petrin/results/harness/<run_id>/`, which `.gitignore` already excludes
+(`replications/petrin/*`).
 
 ### 1.2 CMake
 
@@ -179,7 +179,7 @@ os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")   # idle OpenMP teams must n
 os.environ.setdefault("OMP_DYNAMIC", "FALSE")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "8")    # numpy work is small; keep cores for the kernel
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "nevo_replication" / ".vendor")]
+sys.path[:0] = [str(ROOT), str(ROOT / "replications" / "nevo" / ".vendor")]
 ```
 
 The environment lines must run before numpy is imported, so they live in the script, not in the
@@ -239,10 +239,10 @@ logit probabilities, the partials of the household sums, the second-choice adjoi
 linear price coefficient), so the Gauss-Newton optimizer fits a BLP problem as it fits a PCM one. The formulas are in
 the module docstring; `tests/test_blp_model.py` checks each against central differences, on synthetic markets and on
 GMY 1999, and recovers a known theta by `optimizer.minimize`. It does not serve micro parts (`RatioMicroMoment`).
-`gmy_replication/estimate_blp.py` solves its contraction through it, and `GMYLogit.problem()` builds GMY's step-1
+`replications/gmy/estimate_blp.py` solves its contraction through it, and `GMYLogit.problem()` builds GMY's step-1
 objective as an `NFPGMMProblem` with the harness's micro and second-choice moments; its q under W1 equals the
 script's sum of squared residuals (`tests/test_blp_model.py`). The script's outputs still come from the authors'
-residual formulas, so the `gmy_blp` golden is unchanged. `petrin_replication/estimate_blp.py` stays on pyblp (demand
+residual formulas, so the `gmy_blp` golden is unchanged. `replications/petrin/estimate_blp.py` stays on pyblp (demand
 and supply estimated jointly by pyblp's optimizer; the harness's supply block is PCM-specific).
 
 ### 1.6 Supply-side blocks, joint weighting, a free bound and counterfactuals
@@ -697,7 +697,7 @@ Surplus consumer_surplus(const Eigen::ArrayXd& delta, const pcm_demand::Market& 
                          const pcm_demand::Params& prm, int n_threads);
 ```
 
-The formula is the one in `petrin_replication/pcm_postestimation.py` moved to C++: with
+The formula is the one in `replications/petrin/pcm_postestimation.py` moved to C++: with
 `q_k = y_ik / c_i` on the frontier and slopes `e_k`,
 `CS_i = sum_k [ q_k E(1/a; e_{k+1} < a < e_k) - p_k P(e_{k+1} < a < e_k) ]`,
 `E(1/a; lo < a < hi) = exp(s^2/2) [Phi((ln hi + s^2)/s) - Phi((ln lo + s^2)/s)]` for LogNormal(0, s).
@@ -1095,7 +1095,7 @@ pre-fit is a stage of its own and is checkpointed.
 
 Aggregate: `g_agg = Z' xi / n`, 35 rows.
 
-Micro: Petrin's 10 CEX moments, as defined in `petrin_replication/estimate_blp.py`
+Micro: Petrin's 10 CEX moments, as defined in `replications/petrin/estimate_blp.py`
 `build_micro_moments()`: one `MicroDataset` "CEX" with `observations = 29125`, all markets, weights
 one for every product and the outside good. In pyblp's notation the parts are
 `compute_values = outer(demographics[:, d], r_[outside, X2[:, x]])`; X2 columns 7..10 are
@@ -1123,7 +1123,7 @@ sum to one per market, exactly as in pyblp. The micro block of S uses the part p
 
 Moment count 45, unknowns 31, overidentifying restrictions 14.
 
-### 6.4 Stages (`petrin_replication/estimate_pcm.py run --stage ...`)
+### 6.4 Stages (`replications/petrin/estimate_pcm.py run --stage ...`)
 
 1. `profile`: sigma_p ray profile with micro moments (the first check, LEARNINGS 14). Weighting W1 at
    the start point. Grid: rays `sigma = lambda x SIG_REF` with SIG_REF = (const 2, hpwt 2, space 2,
@@ -1157,7 +1157,7 @@ At the final point, with `nu_per_agent` as estimated:
 4. Consumer surplus with `pcm_welfare::consumer_surplus` at the observed and counterfactual
    equilibria; gain = `households_1984 x (CS_0 - CS_1)` in $ million (CS is in $1000 per household).
    Also by alpha quintile and family size (LEARNINGS 12c).
-5. Comparison table against `petrin_replication/results/blp_micro_summary.json` and
+5. Comparison table against `replications/petrin/results/blp_micro_summary.json` and
    `blp_nomicro_summary.json` (minivan CS gain 1984: BLP micro $425.9M, BLP no micro $365.0M; median own
    elasticity -4.48 and -3.78; median margin 0.243 and 0.300). The BLP fits estimate supply jointly;
    the PCM uses demand-side moments and FOC costs only. The table says so (section 8, question 5).
@@ -1195,7 +1195,7 @@ spec = Spec(
 ```
 
 No new estimation code: the same model adapter, optimizer, diagnostics and report. As built,
-`nevo_replication/estimate_pcm.py` is `NevoSpec(PaperSpec)`: the Gauss-Hermite grid crossed with each market's 20
+`replications/nevo/estimate_pcm.py` is `NevoSpec(PaperSpec)`: the Gauss-Hermite grid crossed with each market's 20
 agents enters through `PaperSpec.taste_nodes` (`PCMModel(taste_nodes=...)`), the scale bases are the raw agent
 columns as in the pre-harness script, and the `nevo_pcm` golden holds that script's delta, xi and g bit for bit.
 
@@ -1276,7 +1276,7 @@ the same theta to the inversion tolerance.
 
 **WP8 PCM postestimation and economics.** Owns: `nfp_harness/models/pcm_post.py`,
 `diagnostics/economics.py`, `tests/test_pcm_post.py`. Implements 5.6 and 6.5. Acceptance: on the
-saved local estimate `petrin_replication/results/pcm_estimates_body_nu16.npz` (run with the old
+saved local estimate `replications/petrin/results/pcm_estimates_body_nu16.npz` (run with the old
 spec, so only as a numeric fixture) the elasticities and margins match the local
 `pcm_postestimation.py` output to 1e-8; the counterfactual reports the singular Nash Jacobian as
 `NASH_JACOBIAN_SINGULAR` if it occurs, rather than failing.
@@ -1288,7 +1288,7 @@ rule as a callable. Acceptance: on a toy problem the profile matches direct eval
 
 **Wave D (after WP5, WP6, WP8, WP9a).**
 
-**WP9 Petrin spec and run.** Owns: `petrin_replication/estimate_pcm.py`. Writes the spec of 6.1-6.6
+**WP9 Petrin spec and run.** Owns: `replications/petrin/estimate_pcm.py`. Writes the spec of 6.1-6.6
 and the CLI (`run --stage profile|prefit|step1|step2|post|all`, `--nu`, `--detach`, `--new-run`,
 `--multistart K`, `status`). Acceptance, in order: (1) `--stage profile --nu 4` completes and its
 verdict is in `report.txt`; if it fails, WP9 stops and reports to the owner; (2) `--stage all --nu 4`
@@ -1296,7 +1296,7 @@ runs detached, survives a manual `kill -9` and resumes; (3) the step-2 report ex
 block present; (4) the comparison table against both BLP summaries is printed. Whether the estimate
 is economically acceptable is the owner's call, not an acceptance criterion.
 
-**WP10 Nevo spec (after WP9, optional).** Owns: `nevo_replication/estimate_pcm.py`. Implements 6.7.
+**WP10 Nevo spec (after WP9, optional).** Owns: `replications/nevo/estimate_pcm.py`. Implements 6.7.
 Acceptance: one-step estimate runs end to end and produces a report.
 
 Parallelism summary: WP0 alone; then WP1, WP2, WP3, WP4, WP5, WP6 in parallel; then WP7; then WP8
@@ -1347,7 +1347,7 @@ and WP9a in parallel; then WP9; then WP10.
    counterfactuals, reported as a normalisation.
 3. PCM keeps its own scrambled Sobol standard normals for tastes, crossed with pyblp's agent
    demographics. pyblp's nodes are not used for the PCM. The difference is stated in the write-up.
-4. No PCM supply block. `petrin_replication/estimate_blp.py` adds a demand-only BLP fit (same
+4. No PCM supply block. `replications/petrin/estimate_blp.py` adds a demand-only BLP fit (same
    moments as the PCM: aggregate + micro, no supply), reported beside the two existing BLP columns,
    so the headline comparison is like for like.
 5. sigma_p upper bound 3.0. Hitting it is reported by the bound detector, not hidden.

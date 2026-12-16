@@ -13,7 +13,7 @@ from nfp_harness.instruments import (difference_instruments, firm_product_counts
 from nfp_harness.moments import DifferenceIVMoments, DifferenceSarganIVMoments, IVMoments, SarganIVMoments
 from nfp_harness.types import LinearFit
 
-VENDOR = pathlib.Path(__file__).resolve().parents[2] / "nevo_replication" / ".vendor"
+VENDOR = pathlib.Path(__file__).resolve().parents[2] / "replications" / "nevo" / ".vendor"
 
 
 @pytest.fixture(scope="module")

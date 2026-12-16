@@ -12,7 +12,7 @@ import pytest
 from nfp_harness.instruments import (blp_sums, drop_collinear, drop_collinear_columns, excluded_instruments,
                                      first_stage_table, gh_instruments, keep_rank, standardise)
 
-VENDOR = pathlib.Path(__file__).resolve().parents[2] / "nevo_replication" / ".vendor"
+VENDOR = pathlib.Path(__file__).resolve().parents[2] / "replications" / "nevo" / ".vendor"
 
 
 def products(n: int = 40, seed: int = 0) -> pd.DataFrame:
